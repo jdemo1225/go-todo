@@ -7,8 +7,7 @@
 A simple todolist application written in Go 
 
 ## Requirements
-* MySQL installed
-* Go installed
+* Go installed, version 1.26 or newer
 
 ## Installation
 
@@ -30,7 +29,9 @@ cd go-todo
 cp .env.example .env
 ```
 
-* Modify `.env` file with your correct database credentials and desired Port
+* Modify the `.env` file if you want other values. Both are required:
+  * `PORT` is the port the application listens on
+  * `DB_PATH` is the SQLite database file that holds your todos, relative to the directory you run the application from. The file is created on the first run; its folder must exist
 
 ## Usage
 

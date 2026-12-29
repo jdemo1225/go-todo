@@ -2,6 +2,9 @@ package main
 
 import (
 	"errors"
+	"fmt"
+	"github.com/ichtrojan/go-todo/config"
+	"github.com/ichtrojan/go-todo/controllers"
 	"github.com/ichtrojan/go-todo/routes"
 	"github.com/ichtrojan/thoth"
 	"github.com/joho/godotenv"
@@ -25,7 +28,21 @@ func main() {
 		log.Fatal("PORT not set in .env")
 	}
 
-	err := http.ListenAndServe(":"+port, routes.Init())
+	database, err := config.Database()
+
+	if err != nil {
+		logger.Log(err)
+		log.Fatal(err)
+	}
+
+	fmt.Println("Database Connection Successful")
+
+	if err = controllers.Init(database); err != nil {
+		logger.Log(err)
+		log.Fatal(err)
+	}
+
+	err = http.ListenAndServe(":"+port, routes.Init())
 
 	if err != nil {
 		logger.Log(err)
