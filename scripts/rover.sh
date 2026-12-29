@@ -9,6 +9,10 @@
 #
 # No test reads a database today. One that imports controllers or routes will: controllers
 # connects to MySQL as it loads (config.Database), and tempo-rover's `db` is a Postgres one.
+#
+# The checks need go, yet --describe gives no `requires`: tempo-rover looks for those tools on
+# its own PATH, and tempo setup's, when Tempo.app starts it, lacks Homebrew's folder. A check
+# gets the login shell's PATH, so need_go looks there and names a missing go.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -67,6 +71,12 @@ parse() {
   fi
 }
 
+need_go() {
+  command -v go >/dev/null && return
+  echo "rover.sh: go is not on PATH: $PATH" >&2
+  exit 1
+}
+
 [ $# -gt 0 ] || usage
 case $1 in
   --list)
@@ -84,12 +94,12 @@ case $1 in
 {"contract": 1,
  "checks": [{"name": "gate", "default": true}, {"name": "vet", "analyze": true}],
  "harness": ["scripts/"],
- "carry": ["README.md"],
- "requires": ["go"]}
+ "carry": ["README.md"]}
 JSON
     ;;
   gate)
     parse "$@"
+    need_go
     json=()
     if [ "${CI:-}" = true ]; then json=(-json); fi
     # -o /dev/null: building one main package alone would leave its binary in the worktree.
@@ -100,6 +110,7 @@ JSON
     ;;
   vet)
     parse "$@"
+    need_go
     go vet "${pkgs[@]}"
     ;;
   *)
