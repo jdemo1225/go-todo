@@ -108,7 +108,14 @@ func (a *app) get(path string) {
 func (a *app) page() string {
 	a.t.Helper()
 
-	response, err := http.Get(a.server.URL + "/")
+	return a.read("/")
+}
+
+// read returns the page at path.
+func (a *app) read(path string) string {
+	a.t.Helper()
+
+	response, err := http.Get(a.server.URL + path)
 
 	if err != nil {
 		a.t.Fatal(err)
@@ -123,7 +130,7 @@ func (a *app) page() string {
 	}
 
 	if response.StatusCode != http.StatusOK {
-		a.t.Fatalf("GET /: got %s", response.Status)
+		a.t.Fatalf("GET %s: got %s", path, response.Status)
 	}
 
 	return string(body)
@@ -268,5 +275,21 @@ func TestConcurrentAddsAreAllSaved(t *testing.T) {
 
 	if len(ids) != adds || len(used) != adds {
 		t.Errorf("got %d todos with %d different ids, want %d of each", len(ids), len(used), adds)
+	}
+
+	entries := map[string]int{}
+
+	for _, entry := range a.entries() {
+		entries[entry]++
+	}
+
+	for i := 0; i < adds; i++ {
+		if entry := fmt.Sprintf("Added todo %d", i); entries[entry] != 1 {
+			t.Errorf("got %d entries %q, want 1", entries[entry], entry)
+		}
+	}
+
+	if len(entries) != adds {
+		t.Errorf("got entries %v, want %d", entries, adds)
 	}
 }

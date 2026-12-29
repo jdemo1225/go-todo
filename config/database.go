@@ -8,8 +8,8 @@ import (
 	"os"
 )
 
-// Database opens the SQLite file DB_PATH names, creating the file and the todos table when they
-// do not exist yet.
+// Database opens the SQLite file DB_PATH names, creating the file and its tables when they do not
+// exist yet.
 func Database() (*sql.DB, error) {
 	path := os.Getenv("DB_PATH")
 
@@ -47,6 +47,23 @@ func Database() (*sql.DB, error) {
 	if err != nil {
 		database.Close()
 		return nil, fmt.Errorf("could not create the todos table in %s, set by DB_PATH: %w", path, err)
+	}
+
+	// The history. An entry has its own copy of the todo's item, so that a deleted todo still shows
+	// by name. time is in Unix seconds.
+	_, err = database.Exec(`
+		CREATE TABLE IF NOT EXISTS todo_events (
+		    id INTEGER PRIMARY KEY,
+		    todo_id INTEGER NOT NULL,
+		    item TEXT NOT NULL,
+		    action TEXT NOT NULL,
+		    time INTEGER NOT NULL
+		);
+	`)
+
+	if err != nil {
+		database.Close()
+		return nil, fmt.Errorf("could not create the todo_events table in %s, set by DB_PATH: %w", path, err)
 	}
 
 	return database, nil

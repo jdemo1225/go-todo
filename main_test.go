@@ -1,6 +1,7 @@
 package main
 
 import (
+	"database/sql"
 	"errors"
 	"os"
 	"os/exec"
@@ -34,6 +35,27 @@ func TestStartupErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// A file from before the history, which the application can read but not add a table to.
+	noHistory := filepath.Join(t.TempDir(), "no-history.db")
+
+	database, err := sql.Open("sqlite", noHistory)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err = database.Exec(`CREATE TABLE todos (id INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0)`); err != nil {
+		t.Fatal(err)
+	}
+
+	if err = database.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if err = os.Chmod(noHistory, 0444); err != nil {
+		t.Fatal(err)
+	}
+
 	noFolder := filepath.Join(t.TempDir(), "missing", "todos.db")
 
 	tests := []struct {
@@ -44,6 +66,7 @@ func TestStartupErrors(t *testing.T) {
 		{"folder missing", "DB_PATH=" + noFolder + "\n", "could not open the database file " + noFolder},
 		{"not a database", "DB_PATH=" + notADatabase + "\n", "could not open the database file " + notADatabase},
 		{"table cannot be created", "DB_PATH=" + readOnly + "\n", "could not create the todos table in " + readOnly},
+		{"history table cannot be created", "DB_PATH=" + noHistory + "\n", "could not create the todo_events table in " + noHistory},
 	}
 
 	program, err := os.Executable()
