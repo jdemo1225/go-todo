@@ -7,8 +7,8 @@
 # args narrow a check: packages, as ./<dir> or ./<dir>/... from the repo's root, and for
 # gate also -run REGEXP. A package with no Go file is left out.
 #
-# No test reads a database today. One that imports controllers or routes will: controllers
-# connects to MySQL as it loads (config.Database), and tempo-rover's `db` is a Postgres one.
+# The tests keep their todos in SQLite files of their own, in temporary folders, so the checks
+# need no database server, no .env file and no variable set.
 #
 # The checks need go, yet --describe gives no `requires`: tempo-rover looks for those tools on
 # its own PATH, and tempo setup's, when Tempo.app starts it, lacks Homebrew's folder. A check

@@ -4,72 +4,50 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	_ "github.com/go-sql-driver/mysql"
-	"github.com/ichtrojan/thoth"
-	_ "github.com/joho/godotenv/autoload"
-	"log"
+	_ "modernc.org/sqlite"
 	"os"
 )
 
-func Database() *sql.DB {
-	logger, _ := thoth.Init("log")
+// Database opens the SQLite file DB_PATH names, creating the file and the todos table when they
+// do not exist yet.
+func Database() (*sql.DB, error) {
+	path := os.Getenv("DB_PATH")
 
-	user, exist := os.LookupEnv("DB_USER")
-
-	if !exist {
-		logger.Log(errors.New("DB_USER not set in .env"))
-		log.Fatal("DB_USER not set in .env")
+	// SQLite takes an empty name for a temporary database, so an empty DB_PATH counts as unset.
+	if path == "" {
+		return nil, errors.New("DB_PATH not set in .env")
 	}
 
-	pass, exist := os.LookupEnv("DB_PASS")
-
-	if !exist {
-		logger.Log(errors.New("DB_PASS not set in .env"))
-		log.Fatal("DB_PASS not set in .env")
-	}
-
-	host, exist := os.LookupEnv("DB_HOST")
-
-	if !exist {
-		logger.Log(errors.New("DB_HOST not set in .env"))
-		log.Fatal("DB_HOST not set in .env")
-	}
-
-	credentials := fmt.Sprintf("%s:%s@(%s:3306)/?charset=utf8&parseTime=True", user, pass, host)
-
-	database, err := sql.Open("mysql", credentials)
+	database, err := sql.Open("sqlite", path)
 
 	if err != nil {
-		logger.Log(err)
-		log.Fatal(err)
-	} else {
-		fmt.Println("Database Connection Successful")
+		return nil, fmt.Errorf("could not open the database file %s, set by DB_PATH: %w", path, err)
 	}
 
-	_, err = database.Exec(`CREATE DATABASE gotodo`)
+	// SQLite allows one writer at a time. With one connection, requests wait for each other
+	// instead of failing with "database is locked".
+	database.SetMaxOpenConns(1)
 
-	if err != nil {
-		fmt.Println(err)
+	// sql.Open does not touch the file; Ping does.
+	if err = database.Ping(); err != nil {
+		database.Close()
+		return nil, fmt.Errorf("could not open the database file %s, set by DB_PATH: %w", path, err)
 	}
 
-	_, err = database.Exec(`USE gotodo`)
-
-	if err != nil {
-		fmt.Println(err)
-	}
-
+	// AUTOINCREMENT keeps the id of a deleted todo from being used again. Browsers cache the
+	// redirects of /delete/{id} and /complete/{id}, so a reused id would not reach the server.
 	_, err = database.Exec(`
-		CREATE TABLE todos (
-		    id INT AUTO_INCREMENT,
+		CREATE TABLE IF NOT EXISTS todos (
+		    id INTEGER PRIMARY KEY AUTOINCREMENT,
 		    item TEXT NOT NULL,
-		    completed BOOLEAN DEFAULT FALSE,
-		    PRIMARY KEY (id)
+		    completed INTEGER NOT NULL DEFAULT 0
 		);
 	`)
 
 	if err != nil {
-		fmt.Println(err)
+		database.Close()
+		return nil, fmt.Errorf("could not create the todos table in %s, set by DB_PATH: %w", path, err)
 	}
 
-	return database
+	return database, nil
 }

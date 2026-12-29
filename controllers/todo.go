@@ -1,45 +1,61 @@
 package controllers
 
 import (
+	"database/sql"
 	"fmt"
 	"github.com/gorilla/mux"
-	"github.com/ichtrojan/go-todo/config"
 	"github.com/ichtrojan/go-todo/models"
 	"html/template"
 	"net/http"
 )
 
 var (
-	id        int
-	item      string
-	completed int
-	view      = template.Must(template.ParseFiles("./views/index.html"))
-	database  = config.Database()
+	view     *template.Template
+	database *sql.DB
 )
 
+// Init parses the page and sets the database the handlers use. Call it before serving a request.
+func Init(db *sql.DB) error {
+	page, err := template.ParseFiles("./views/index.html")
+
+	if err != nil {
+		return err
+	}
+
+	view = page
+	database = db
+
+	return nil
+}
+
 func Show(w http.ResponseWriter, r *http.Request) {
-	statement, err := database.Query(`SELECT * FROM todos`)
+	statement, err := database.Query(`SELECT id, item, completed FROM todos ORDER BY id`)
 
 	if err != nil {
 		fmt.Println(err)
+		http.Error(w, "could not read the todos", http.StatusInternalServerError)
+		return
 	}
+
+	defer statement.Close()
 
 	var todos []models.Todo
 
 	for statement.Next() {
-		err = statement.Scan(&id, &item, &completed)
+		var todo models.Todo
+
+		err = statement.Scan(&todo.Id, &todo.Item, &todo.Completed)
 
 		if err != nil {
 			fmt.Println(err)
-		}
-
-		todo := models.Todo{
-			Id:        id,
-			Item:      item,
-			Completed: completed,
+			continue
 		}
 
 		todos = append(todos, todo)
+	}
+
+	if err = statement.Err(); err != nil {
+		fmt.Println(err)
 	}
 
 	data := models.View{
@@ -53,7 +69,7 @@ func Add(w http.ResponseWriter, r *http.Request) {
 
 	item := r.FormValue("item")
 
-	_, err := database.Exec(`INSERT INTO todos (item) VALUE (?)`, item)
+	_, err := database.Exec(`INSERT INTO todos (item) VALUES (?)`, item)
 
 	if err != nil {
 		fmt.Println(err)
