@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.0/css/bootstrap.min.css"
+          integrity="sha384-SI27wrMjH3ZZ89r4o+fGIJtnzkAnFs3E4qz9DIYioCQ5l9Rd/7UAa8DHcaL8jkWt" crossorigin="anonymous">
+    <title>History</title>
+</head>
+
+<body>
+    <div style="text-align: center;"><h1>History</h1><p><a href="/">Back to the todos</a></p></div>
+
+    <div class="container">
+    {{range .Days}}
+        <div class="card mb-4">
+            <div class="card-header">{{.Date}}</div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <thead>
+                    <tr>
+                        <th scope="col">Time</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Item</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {{range .Entries}}
+                        <tr>
+                            <td>{{.Time}}</td>
+                            <td>{{.Action}}</td>
+                            <td>{{.Item}}</td>
+                        </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {{else}}
+        <div class="card">
+            <div class="card-body">There was no activity in the last 7 days.</div>
+        </div>
+    {{end}}
+    </div>
+</body>
+</html>

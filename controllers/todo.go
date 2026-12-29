@@ -10,11 +10,12 @@ import (
 )
 
 var (
-	view     *template.Template
-	database *sql.DB
+	view        *template.Template
+	historyView *template.Template
+	database    *sql.DB
 )
 
-// Init parses the page and sets the database the handlers use. Call it before serving a request.
+// Init parses the pages and sets the database the handlers use. Call it before serving a request.
 func Init(db *sql.DB) error {
 	page, err := template.ParseFiles("./views/index.html")
 
@@ -22,7 +23,14 @@ func Init(db *sql.DB) error {
 		return err
 	}
 
+	historyPage, err := template.ParseFiles("./views/history.html")
+
+	if err != nil {
+		return err
+	}
+
 	view = page
+	historyView = historyPage
 	database = db
 
 	return nil
@@ -69,7 +77,7 @@ func Add(w http.ResponseWriter, r *http.Request) {
 
 	item := r.FormValue("item")
 
-	_, err := database.Exec(`INSERT INTO todos (item) VALUES (?)`, item)
+	err := change(added, `INSERT INTO todos (item) VALUES (?) RETURNING id, item`, item)
 
 	if err != nil {
 		fmt.Println(err)
@@ -82,7 +90,7 @@ func Delete(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id := vars["id"]
 
-	_, err := database.Exec(`DELETE FROM todos WHERE id = ?`, id)
+	err := change(deleted, `DELETE FROM todos WHERE id = ? RETURNING id, item`, id)
 
 	if err != nil {
 		fmt.Println(err)
@@ -95,7 +103,8 @@ func Complete(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	id := vars["id"]
 
-	_, err := database.Exec(`UPDATE todos SET completed = 1 WHERE id = ?`, id)
+	// A todo that is completed already does not change, so its history gets no second entry.
+	err := change(completed, `UPDATE todos SET completed = 1 WHERE id = ? AND completed = 0 RETURNING id, item`, id)
 
 	if err != nil {
 		fmt.Println(err)

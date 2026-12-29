@@ -46,6 +46,8 @@ You should be able to access this application at `http://127.0.0.1:4040`
 >**NOTE**<br>
 >If you modified the port in the `.env` file, you should access the application for the port you set
 
+The History link on the todo page opens `/history`, which lists what was added, completed and deleted today and on the six days before, newest first. Older entries stay in the database but are not shown.
+
 ## Conclusion 
 
 This Project is an example to teach CRUD using the default `database/sql` package and how to serve html templates properly.
